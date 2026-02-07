@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EndoRPH Command Center</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    /* =========================================================
+       THEME SYSTEM (DARK DEFAULT + LIGHT TOGGLE)
+       ========================================================= */
+    :root{
+      --neon-cyan:#06b6d4;
+      --neon-purple:#8b5cf6;
+
+      /* Dark theme tokens (default) */
+      --bg-0:#020617;
+      --bg-1:#0b1224;
+      --ink:#e2e8f0;
+      --ink-soft:#cbd5e1;
+      --muted:#94a3b8;
+
+      --glass-border: rgba(255,255,255,0.18);
+      --glass-fill: rgba(30, 41, 59, 0.70);
+      --glass-sidebar: rgba(15, 23, 42, 0.85);
+      --shadow: 0 18px 55px rgba(0,0,0,0.35);
+      --grid: rgba(255,255,255,0.05);
+
+      --scroll-thumb:#475569;
+      --scroll-thumb-hover:#64748b;
+
+      --watermark: rgba(148,163,184,0.14);
+    }
+
+    /* Light theme tokens */
+    html.theme-light{
+      --bg-0:#f8fafc;
+      --bg-1:#eef2ff;
+      --ink:#0f172a;
+      --ink-soft:#334155;
+      --muted:#64748b;
+
+      --glass-border: rgba(15,23,42,0.10);
+      --glass-fill: rgba(255,255,255,0.78);
+      --glass-sidebar: rgba(255,255,255,0.82);
+      --shadow: 0 18px 55px rgba(15,23,42,0.10);
+      --grid: rgba(15,23,42,0.05);
+
+      --scroll-thumb:#cbd5e1;
+      --scroll-thumb-hover:#94a3b8;
+
+      --watermark: rgba(15,23,42,0.08);
+    }
+
+    body{
+      font-family:'Outfit',sans-serif;
+      background: linear-gradient(180deg, var(--bg-0), var(--bg-1));
+      color: var(--ink);
+      overflow:hidden;
+    }
+
+    /* Mesh background adapts to theme */
+    .bg-mesh{
+      position:fixed; inset:0; z-index:-1;
+      background:
+        radial-gradient(circle at 15% 50%, rgba(6,182,212,0.15), transparent 30%),
+        radial-gradient(circle at 85% 30%, rgba(139,92,246,0.15), transparent 30%);
+      animation: meshBreath 10s ease-in-out infinite alternate;
+    }
+    html.theme-light .bg-mesh{
+      background:
+        radial-gradient(circle at 18% 50%, rgba(6,182,212,0.18), transparent 35%),
+        radial-gradient(circle at 84% 28%, rgba(139,92,246,0.18), transparent 35%),
+        radial-gradient(circle at 50% 90%, rgba(99,102,241,0.10), transparent 45%);
+    }
+
+    @keyframes meshBreath{
+      0%{ transform:scale(1); opacity:.85; }
+      100%{ transform:scale(1.06); opacity:1; }
+    }
+
+    /* Glass surfaces use CSS vars */
+    .glass-panel{
+      background: var(--glass-fill);
+      backdrop-filter: blur(28px);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--shadow);
+    }
+    .glass-sidebar{
+      background: var(--glass-sidebar);
+      backdrop-filter: blur(28px);
+      border-right: 1px solid var(--glass-border);
+      box-shadow: 18px 0 55px rgba(0,0,0,0.10);
+    }
+    html.theme-light .glass-sidebar{ box-shadow: 18px 0 55px rgba(15,23,42,0.06); }
+
+    /* Scrollbars */
+    .custom-scroll::-webkit-scrollbar{ width:8px; height:8px; }
+    .custom-scroll::-webkit-scrollbar-track{ background:transparent; }
+    .custom-scroll::-webkit-scrollbar-thumb{ background: var(--scroll-thumb); border-radius:999px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover{ background: var(--scroll-thumb-hover); }
+    .no-scrollbar::-webkit-scrollbar{ display:none; }
+    .no-scrollbar{ -ms-overflow-style:none; scrollbar-width:none; }
+
+    /* Animations */
+    @keyframes growBar{ from{ width:0%; opacity:0; } to{ width:var(--w); opacity:1; } }
+    .animate-bar{ animation: growBar 1.2s cubic-bezier(0.34,1.56,0.64,1) forwards; }
+    @keyframes fadeIn{ from{ opacity:0; transform:translateY(10px); } to{ opacity:1; transform:translateY(0); } }
+    .animate-fade{ animation: fadeIn .4s ease-out forwards; }
+
+    /* Text effects */
+    .text-glow-white{ text-shadow: 0 0 12px rgba(255,255,255,.55); }
+    .text-glow{ text-shadow: 0 0 10px rgba(6,182,212,.35); }
+    html.theme-light .text-glow-white{ text-shadow: 0 0 14px rgba(15,23,42,.10); }
+    html.theme-light .text-glow{ text-shadow: 0 0 12px rgba(6,182,212,.20); }
+
+    .gradient-text{
+      background: linear-gradient(to right, #ffffff, #cffafe);
+      -webkit-background-clip:text;
+      -webkit-text-fill-color:transparent;
+    }
+    html.theme-light .gradient-text{
+      background: linear-gradient(to right, #0f172a, #155e75);
+      -webkit-background-clip:text;
+      -webkit-text-fill-color:transparent;
+    }
+
+    /* Watermark */
+    .watermark{
+      color: var(--watermark) !important;
+      opacity: 1 !important;
+    }
+
+    /* --- Light-mode overrides for Tailwind utility colors used in markup (so you don't have to rewrite classes) --- */
+    html.theme-light .bg-slate-950{ background: transparent !important; }
+    html.theme-light .bg-slate-900\/50,
+    html.theme-light .bg-slate-900\/60,
+    html.theme-light .bg-slate-900\/80{ background: rgba(255,255,255,0.72) !important; border-color: rgba(15,23,42,0.10) !important; }
+    html.theme-light .bg-slate-800\/50,
+    html.theme-light .bg-slate-800,
+    html.theme-light .bg-slate-800\/80{ background: rgba(255,255,255,0.88) !important; border-color: rgba(15,23,42,0.12) !important; }
+    html.theme-light .bg-white\/5{ background: rgba(15,23,42,0.03) !important; }
+    html.theme-light .bg-white\/10{ background: rgba(15,23,42,0.05) !important; }
+    html.theme-light .hover\:bg-white\/5:hover{ background: rgba(15,23,42,0.04) !important; }
+    html.theme-light .hover\:bg-white\/10:hover{ background: rgba(15,23,42,0.06) !important; }
+
+    html.theme-light .border-white\/5,
+    html.theme-light .border-white\/10,
+    html.theme-light .border-white\/20{ border-color: rgba(15,23,42,0.10) !important; }
+    html.theme-light .border-slate-600,
+    html.theme-light .border-slate-700{ border-color: rgba(15,23,42,0.14) !important; }
+
+    html.theme-light .text-white{ color: var(--ink) !important; }
+    html.theme-light .text-slate-200,
+    html.theme-light .text-slate-300{ color: var(--ink-soft) !important; }
+    html.theme-light .text-slate-400,
+    html.theme-light .text-slate-500,
+    html.theme-light .text-slate-600{ color: var(--muted) !important; }
+
+    html.theme-light .shadow-inner{ box-shadow: inset 0 1px 0 rgba(15,23,42,0.06) !important; }
+
+    /* ✅ Emergency tab readability (light mode) */
+    html.theme-light .text-red-100{
+      color: #7f1d1d !important;
+    }
+
+    /* Print */
+    @media print{
+      body{ background:white !important; color:black !important; overflow:visible !important; }
+      .no-print, .bg-mesh, .glass-sidebar, .fixed{ display:none !important; }
+      .flex-1{ overflow:visible !important; height:auto !important; width:100% !important; margin:0 !important; }
+      .glass-panel{ background:white !important; border:1px solid #eee !important; box-shadow:none !important; backdrop-filter:none !important; min-height:auto !important; }
+      .text-white, .gradient-text, .text-slate-200{ color:black !important; -webkit-text-fill-color:black !important; text-shadow:none !important; }
+      header{ border-bottom:2px solid #000 !important; }
+      .print-only{ display:block !important; }
+    }
+    .print-only{ display:none; }
+  </style>
+</head>
+
+<body>
+  <div class="bg-mesh"></div>
+  <div class="fixed bottom-6 right-8 z-0 pointer-events-none select-none no-print">
+    <!-- ONLY TEXT CHANGED: NATE™ -> ENDORPH™ -->
+    <h1 class="text-[3rem] font-black tracking-tighter watermark">ENDORPH™</h1>
+  </div>
+
+  <div id="root"></div>
+
+  <script type="text/babel">
+    // --- ICONS ---
+    const IconSyringe = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m18 2 4 4"/><path d="m17 7 3-3"/><path d="M19 9 8.7 19.3c-1 1-2.5 1-3.4 0l-.6-.6c-1-1-1-2.5 0-3.4L15 5"/><path d="m9 11 4 4"/><path d="m5 19-3 3"/><path d="m14 4 6 6"/></svg>;
+    const IconFridge  = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 6a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6Z"/><path d="M5 10h14"/><path d="M15 7v.01"/></svg>;
+    const IconInfo    = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>;
+    const IconPhone   = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>;
+    const IconAlert   = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>;
+    const IconSearch  = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>;
+    const IconChart   = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" x2="12" y1="20" y2="10"/><line x1="18" x2="18" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="16"/></svg>;
+    const IconSort    = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="m21 8-4-4-4 4"/><path d="M17 4v16"/></svg>;
+    const IconShare   = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" x2="12" y1="2" y2="15"/></svg>;
+    const IconPrinter = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>;
+    const IconNote    = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15.5 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3z"/><path d="M15 3v6h6"/><path d="M9 18h6"/><path d="M9 14h6"/></svg>;
+    const IconCalc    = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg>;
+    const IconTitration = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>;
+
+    const IconSun = () => (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+      </svg>
+    );
+    const IconMoon = () => (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
+      </svg>
+    );
+
+    // --- DATA (FULL 18 MEDS) ---
+    const medData = [
+      {
+        name: "Wegovy", generic: "Semaglutide", class: "GLP-1 RA", stats: { weight: 15, a1c: 0.5 }, window: 5, renalCutoff: 0,
+        titration: [ { month: "Month 1", dose: "0.25 mg", color: "bg-yellow-400" }, { month: "Month 2", dose: "0.5 mg", color: "bg-orange-400" }, { month: "Month 3", dose: "1.0 mg", color: "bg-red-400" }, { month: "Month 4", dose: "1.7 mg", color: "bg-purple-400" }, { month: "Maint.", dose: "2.4 mg", color: "bg-cyan-400" } ],
+        administration: ["Inject SubQ once weekly on the same day each week.", "Use a different injection site each week (Abdomen, Thigh, Upper Arm).", "The pen is a single-dose autoinjector with a hidden needle.", "Press pen firmly against skin until the yellow bar stops moving.", "If a dose is missed, administer as soon as possible within 5 days. If >5 days, skip."],
+        storage: ["Store in refrigerator (36°F to 46°F) until expiration.", "Can be stored at room temperature (up to 86°F) for up to 28 days.", "Keep in original carton to protect from light.", "Do not freeze. Discard if frozen."],
+        expect: ["Gastrointestinal effects (nausea, vomiting, diarrhea) are most common in the first 4 weeks.", "Reduction in 'food noise' and appetite often occurs before weight loss.", "Fatigue and mild headache may occur during dose escalation.", "Hair shedding (telogen effluvium) can happen 3-4 months after rapid weight loss (usually temporary).", "Sulphur burps (rotten egg taste) are a reported side effect; avoid carbonated beverages."],
+        callProvider: ["Persistent vomiting that prevents keeping liquids down for >24 hours.", "Severe dehydration symptoms (dizziness, dark urine, dry mouth).", "New or worsening depression, mood changes, or suicidal ideation.", "Vision changes (blurred vision) especially in patients with history of retinopathy.", "Resting heart rate increase that is noticeable and persistent."],
+        emergency: ["Severe, persistent abdominal pain radiating to the back (Acute Pancreatitis).", "Yellowing of skin/eyes or clay-colored stools (Gallbladder/Liver issues).", "Lump/swelling in neck, hoarseness, or trouble swallowing (Thyroid C-Cell risk).", "Anaphylaxis: Swelling of face/lips/tongue, difficulty breathing.", "Severe hypoglycemia (confusion, loss of consciousness) if taking insulin/sulfonylureas."]
+      },
+      {
+        name: "Ozempic", generic: "Semaglutide", class: "GLP-1 RA", stats: { weight: 6, a1c: 1.5 }, window: 5, renalCutoff: 0,
+        titration: [ { month: "Wk 1-4", dose: "0.25 mg", color: "bg-yellow-400" }, { month: "Wk 5-8", dose: "0.5 mg", color: "bg-orange-400" }, { month: "Maint.", dose: "1.0-2.0 mg", color: "bg-cyan-400" } ],
+        administration: ["Inject SubQ once weekly, with or without food.", "Rotate sites: Abdomen, Thigh, or Upper Arm.", "Prime the pen (check flow) only with the first use of a new pen.", "Hold needle in skin for 6 seconds after the counter returns to 0.", "Missed dose: Take within 5 days. If >5 days, skip and resume regular schedule."],
+        storage: ["Prior to first use: Refrigerate (36°F - 46°F).", "After first use: Room temp or Refrigerator for 56 days.", "Remove needle after each injection. Store without needle attached.", "Keep pen cap on when not in use."],
+        expect: ["GI upset (nausea, diarrhea) is common but usually transient (subsides over time).", "Early satiety (feeling full quickly); eat smaller, more frequent meals.", "Possible injection site reactions (redness, itching).", "Weight loss may vary; primary goal is glycemic control."],
+        callProvider: ["Worsening of diabetic retinopathy (blurred vision, spots in vision).", "Symptoms of hypoglycemia (shakiness, sweating) if on insulin/sulfonylureas.", "Severe stomach pain that will not go away.", "Signs of kidney problems (change in urine amount, swelling in feet)."],
+        emergency: ["Acute Pancreatitis signs (severe, boring abdominal pain radiating to back).", "Anaphylaxis or severe angioedema (swelling of face/throat).", "Thyroid mass symptoms (hoarseness, neck swelling, trouble breathing)."]
+      },
+      {
+        name: "Mounjaro", generic: "Tirzepatide", class: "Dual GIP/GLP-1", stats: { weight: 15, a1c: 2.3 }, window: 4, renalCutoff: 0,
+        titration: [ { month: "Month 1", dose: "2.5 mg", color: "bg-yellow-400" }, { month: "Month 2", dose: "5.0 mg", color: "bg-orange-400" }, { month: "Step", dose: "7.5 mg", color: "bg-red-400" }, { month: "Step", dose: "10-15mg", color: "bg-cyan-400" } ],
+        administration: ["Inject SubQ once weekly.", "The pen is a single-dose autoinjector. Unlock, then press button.", "Sites: Abdomen, Thigh, Back of Arm.", "Missed dose: Take within 4 days (96 hours). If <4 days remain, skip."],
+        storage: ["Refrigerate (36°F - 46°F).", "Can be stored at room temp (up to 86°F) for up to 21 days.", "Do not return to fridge once stored at room temp.", "Protect from light."],
+        expect: ["Significant appetite suppression; reminder to eat nutritious meals is important.", "Nausea/Diarrhea common during dose steps (e.g. 2.5->5mg).", "Potential for rapid weight loss; monitor for hair shedding (telogen effluvium).", "Burping or abdominal distension."],
+        callProvider: ["Severe GI distress preventing hydration.", "Vision changes (diabetic retinopathy progression).", "Signs of low blood sugar if on other diabetes meds.", "Pregnancy (drug may reduce efficacy of oral contraceptives; switch to non-oral birth control)."],
+        emergency: ["Pancreatitis symptoms (severe abdominal pain).", "Gallbladder problems (pain in upper right stomach, fever, clay-colored stool).", "Severe allergic reactions.", "Suicidal thoughts or behaviors."]
+      },
+      {
+        name: "Zepbound", generic: "Tirzepatide", class: "Dual GIP/GLP-1", stats: { weight: 21, a1c: 2.0 }, window: 4, renalCutoff: 0,
+        titration: [ { month: "Month 1", dose: "2.5 mg", color: "bg-yellow-400" }, { month: "Month 2", dose: "5.0 mg", color: "bg-orange-400" }, { month: "Step", dose: "7.5 mg", color: "bg-red-400" }, { month: "Step", dose: "10-15mg", color: "bg-cyan-400" } ],
+        administration: ["Inject SubQ once weekly.", "Single-dose pen: Unlock -> Place on Skin -> Press Button.", "Listen for two clicks: Start of injection and End of injection.", "Missed dose: Take if >4 days until next dose. If <4 days, skip."],
+        storage: ["Refrigerate (36°F - 46°F).", "Room temp storage allowed for up to 21 days.", "Do not freeze.", "Store in original carton."],
+        expect: ["Strong appetite suppression; stay hydrated and prioritize protein intake.", "GI side effects (nausea, reflux) usually subside after the first few weeks of a new dose.", "Hair shedding may occur due to rapid weight loss.", "Fatigue during the first weeks of treatment."],
+        callProvider: ["Severe gastroparesis symptoms (vomiting undigested food hours after eating).", "New depression, mood swings, or suicidal ideation.", "Pregnancy (discontinue immediately; note interaction with oral birth control).", "Persistent tachycardia (racing heart)."],
+        emergency: ["Severe abdominal pain radiating to the back (Pancreatitis).", "Angioedema (swelling of lips/tongue/throat).", "Suicidal behavior or active ideation.", "Signs of kidney failure (no urine output, confusion)."]
+      },
+      {
+        name: "Rybelsus", generic: "Semaglutide", class: "GLP-1 RA", stats: { weight: 4, a1c: 1.2 }, window: 0, renalCutoff: 0,
+        titration: [ { month: "Month 1", dose: "3 mg", color: "bg-yellow-400" }, { month: "Month 2", dose: "7 mg", color: "bg-orange-400" }, { month: "Maint.", dose: "14 mg", color: "bg-cyan-400" } ],
+        administration: ["Take ORALLY once daily.", "Must take on an empty stomach upon waking.", "Take with no more than 4 oz of plain water.", "Wait 30 minutes before eating, drinking, or taking other meds.", "Swallow whole; do not crush, split, or chew."],
+        storage: ["Store at room temperature.", "Keep in original bottle. The cap contains a desiccant.", "DO NOT store in pill organizers or weekly pill boxes.", "Keep lid tightly closed when not in use."],
+        expect: ["Nausea is very common in the first month; taking with >4oz water worsens it.", "Decreased appetite and cravings.", "Diarrhea or constipation may occur.", "Taste changes (dysgeusia) reported by some patients."],
+        callProvider: ["Severe abdominal pain or inability to tolerate the medication.", "Inability to tolerate oral intake/fluids due to vomiting.", "Vision changes.", "Swallowing difficulties."],
+        emergency: ["Pancreatitis signs (severe stomach pain to back).", "Anaphylaxis.", "Thyroid lumps or neck mass.", "Severe dehydration symptoms."]
+      },
+      {
+        name: "Jardiance", generic: "Empagliflozin", class: "SGLT2 Inhibitor", stats: { weight: 3, a1c: 0.8 }, window: 0, renalCutoff: 30,
+        administration: ["Take orally once daily in the morning.", "Can be taken with or without food.", "Missed dose: Take as soon as you remember, unless it's close to next dose."],
+        storage: ["Store at room temperature (68°F - 77°F).", "Keep bottle tightly closed."],
+        expect: ["Increased urination (frequency and volume) due to sugar excretion.", "Mild dehydration/thirst; increase water intake.", "Potential for weight loss due to caloric loss in urine.", "Urine may smell sweet."],
+        callProvider: ["Genital mycotic infections (yeast infection) - itching, discharge, redness.", "Urinary Tract Infection (UTI) symptoms - burning, urgency, cloudy urine.", "Dizziness upon standing (hypotension/volume depletion).", "New foot sores or ulcers."],
+        emergency: ["Euglycemic Ketoacidosis: Nausea, vomiting, malaise, abdominal pain even with NORMAL blood sugar.", "Fournier’s Gangrene: Pain, tenderness, swelling, or redness in genital/perineal area with fever.", "Severe dehydration (confusion, fainting)."]
+      },
+      {
+        name: "Farxiga", generic: "Dapagliflozin", class: "SGLT2 Inhibitor", stats: { weight: 3, a1c: 0.7 }, window: 0, renalCutoff: 25,
+        administration: ["Take orally once daily in the morning.", "Can be taken with or without food.", "Swallow whole."],
+        storage: ["Store at room temperature.", "Protect from moisture."],
+        expect: ["Increased urination and thirst.", "Slight weight loss.", "Need for good genital hygiene to prevent infections.", "Possible back pain (related to kidneys/UTI)."],
+        callProvider: ["Signs of yeast infection or recurrent UTIs.", "Dizziness/lightheadedness (low blood pressure).", "New foot sores (rare but monitor).", "Rash or skin reaction."],
+        emergency: ["Ketoacidosis symptoms (N/V, stomach pain, fatigue, fruity breath) with normal glucose.", "Fournier’s Gangrene (genital pain/swelling).", "Serious allergic reaction (swelling/hives)."]
+      },
+      {
+        name: "Invokana", generic: "Canagliflozin", class: "SGLT2 Inhibitor", stats: { weight: 3, a1c: 0.8 }, window: 0, renalCutoff: 30,
+        administration: ["Take orally once daily.", "Best taken before the first meal of the day.", "Ensure adequate fluid intake."],
+        storage: ["Store at room temperature."],
+        expect: ["Polyuria (frequent urination) and polydipsia (thirst).", "Yeast infections in men (balanitis) and women.", "Risk of bone fractures (ensure Vitamin D/Calcium intake)."],
+        callProvider: ["New pain, tenderness, sores, or ulcers on legs or feet (Historic Amputation risk Boxed Warning).", "Genital itching, discharge, or odor.", "Dizziness or fainting.", "Signs of hyperkalemia (weakness, palpitations)."],
+        emergency: ["Ketoacidosis (DKA) symptoms.", "Fournier’s Gangrene.", "Severe dehydration/Kidney injury.", "Anaphylaxis."]
+      },
+      {
+        name: "Steglatro", generic: "Ertugliflozin", class: "SGLT2 Inhibitor", stats: { weight: 2, a1c: 0.6 }, window: 0, renalCutoff: 30,
+        administration: ["Take orally once daily in the morning.", "With or without food."],
+        storage: ["Room temperature."],
+        expect: ["Increased urination.", "Thirst.", "Genital yeast infections."],
+        callProvider: ["Signs of UTI or yeast infection.", "Dizziness or orthostatic hypotension.", "Changes in kidney function tests."],
+        emergency: ["Ketoacidosis (DKA) symptoms.", "Fournier’s Gangrene."]
+      },
+      {
+        name: "Brenzavvy", generic: "Bexagliflozin", class: "SGLT2 Inhibitor", stats: { weight: 2, a1c: 0.6 }, window: 0, renalCutoff: 30,
+        administration: ["Take orally once daily in the morning.", "With or without food."],
+        storage: ["Room temperature."],
+        expect: ["Increased urination.", "Possible yeast infections.", "Thirst."],
+        callProvider: ["Genital mycotic infections.", "UTI symptoms.", "Lightheadedness."],
+        emergency: ["Ketoacidosis.", "Fournier’s Gangrene."]
+      },
+      {
+        name: "Saxenda", generic: "Liraglutide", class: "GLP-1 RA", stats: { weight: 8, a1c: 1.3 }, window: 0, renalCutoff: 0,
+        titration: [ { month: "Week 1", dose: "0.6 mg", color: "bg-yellow-400" }, { month: "Week 2", dose: "1.2 mg", color: "bg-orange-400" }, { month: "Week 3", dose: "1.8 mg", color: "bg-red-400" }, { month: "Week 4", dose: "2.4 mg", color: "bg-purple-400" }, { month: "Maint.", dose: "3.0 mg", color: "bg-cyan-400" } ],
+        administration: ["Inject SubQ once daily at any time of day.", "Independent of meals.", "Titrate dose weekly to minimize GI side effects."],
+        storage: ["Prior to use: Refrigerate.", "In-use: Room temp (up to 86°F) or Refrigerator for 30 days.", "Protect from freezing."],
+        expect: ["Nausea is very common (daily dosing means daily peak effects).", "Diarrhea, constipation.", "Headache.", "Hypoglycemia (if used with insulin/sulfonylurea)."],
+        callProvider: ["Resting tachycardia (racing heart).", "Depression or mood changes.", "Severe nausea not improving.", "Gallstone symptoms (pain on right side)."],
+        emergency: ["Pancreatitis.", "Gallbladder disease.", "Suicidal ideation.", "Severe allergic reaction."]
+      },
+      {
+        name: "Victoza", generic: "Liraglutide", class: "GLP-1 RA", stats: { weight: 5, a1c: 1.3 }, window: 0, renalCutoff: 0,
+        titration: [ { month: "Week 1", dose: "0.6 mg", color: "bg-yellow-400" }, { month: "Week 2", dose: "1.2 mg", color: "bg-orange-400" }, { month: "Maint.", dose: "1.8 mg", color: "bg-cyan-400" } ],
+        administration: ["Inject SubQ once daily at any time.", "Inject into abdomen, thigh, or upper arm."],
+        storage: ["Prior to use: Refrigerate.", "In-use: Room temp or Refrigerator for 30 days."],
+        expect: ["Nausea, diarrhea, vomiting (usually transient).", "Decreased appetite.", "Headache."],
+        callProvider: ["Persistent GI intolerance.", "Kidney problems (dehydration signs).", "Heart rate changes."],
+        emergency: ["Pancreatitis.", "Thyroid tumor signs (lump, hoarseness).", "Severe hypersensitivity."]
+      },
+      {
+        name: "Trulicity", generic: "Dulaglutide", class: "GLP-1 RA", stats: { weight: 4, a1c: 1.4 }, window: 3, renalCutoff: 0,
+        administration: ["Inject SubQ once weekly.", "Pen has a hidden needle; no needle attachment required.", "Place base flat on skin, unlock, press button.", "Hold until the second click is heard."],
+        storage: ["Refrigerate.", "Room temp allowed for up to 14 days."],
+        expect: ["Nausea, vomiting, abdominal pain.", "Diarrhea.", "Decreased appetite.", "Fatigue."],
+        callProvider: ["Severe GI symptoms.", "Signs of dehydration.", "Kidney function concern.", "AV block (heart rhythm changes)."],
+        emergency: ["Pancreatitis.", "Angioedema.", "Thyroid mass/C-cell tumor signs."]
+      },
+      {
+        name: "Byetta", generic: "Exenatide", class: "GLP-1 RA", stats: { weight: 2, a1c: 0.9 }, window: 0, renalCutoff: 30,
+        administration: ["Inject SubQ twice daily.", "Must administer within 60 minutes BEFORE morning and evening meals.", "Do NOT take after a meal.", "Doses must be at least 6 hours apart."],
+        storage: ["Refrigerate prior to first use.", "In-use: Room temp (up to 77°F) for 30 days."],
+        expect: ["Nausea (dose-dependent and very common).", "Jitteriness or dizziness.", "Acid reflux."],
+        callProvider: ["Severe nausea/vomiting.", "Easy bruising or bleeding (rare thrombocytopenia risk).", "Kidney pain."],
+        emergency: ["Pancreatitis.", "Kidney failure signs (no urine output).", "Severe allergic reaction."]
+      },
+      {
+        name: "Bydureon BCise", generic: "Exenatide ER", class: "GLP-1 RA", stats: { weight: 3, a1c: 1.3 }, window: 3, renalCutoff: 30,
+        administration: ["Inject SubQ once weekly.", "Shake pen vigorously for at least 15 seconds until opaque/cloudy.", "Inject immediately after mixing."],
+        storage: ["Refrigerate.", "Can be room temp for up to 4 weeks.", "Store flat."],
+        expect: ["Injection site nodule (bump) is very common and may last weeks.", "Nausea.", "Itching at injection site."],
+        callProvider: ["Abscess at injection site (painful, hot, oozing).", "Severe stomach pain.", "Bleeding issues."],
+        emergency: ["Pancreatitis.", "Severe allergic reaction.", "Thyroid tumor signs."]
+      },
+      {
+        name: "Contrave", generic: "Naltrexone/Bupropion", class: "Weight Management", stats: { weight: 5, a1c: 0.5 }, window: 0, renalCutoff: 0,
+        titration: [ { month: "Week 1", dose: "1 AM", color: "bg-yellow-400" }, { month: "Week 2", dose: "1 AM, 1 PM", color: "bg-orange-400" }, { month: "Week 3", dose: "2 AM, 1 PM", color: "bg-red-400" }, { month: "Week 4", dose: "2 AM, 2 PM", color: "bg-cyan-400" } ],
+        administration: ["Take orally. Follow titration schedule (1:1 -> 2:2).", "Do NOT take with high-fat meals (seizure risk).", "Swallow whole; do not cut or crush."],
+        storage: ["Room temperature."],
+        expect: ["Nausea is very common (approx 30%).", "Constipation, headache, dry mouth.", "Insomnia (avoid taking PM dose too close to sleep).", "Vivid dreams."],
+        callProvider: ["New onset anxiety, agitation, or panic attacks.", "Increase in blood pressure or heart rate (monitor regularly).", "Mood changes or depression.", "Liver toxicity signs (dark urine)."],
+        emergency: ["Seizures (Stop immediately - permanent discontinuation).", "Suicidal behavior/thoughts (Black Box Warning).", "Manic episodes.", "Angle-closure glaucoma (eye pain)."]
+      },
+      {
+        name: "Qsymia", generic: "Phentermine/Topiramate", class: "Weight Management", stats: { weight: 10, a1c: 0.6 }, window: 0, renalCutoff: 0,
+        administration: ["Take orally once daily in the morning.", "Avoid evening dosing to prevent insomnia.", "Must be tapered off; do not stop abruptly (seizure risk)."],
+        storage: ["Room temperature."],
+        expect: ["Paresthesia (tingling in fingers/toes/face).", "Dysgeusia (altered taste, soda tastes flat/metallic).", "Dry mouth, constipation.", "Cognitive clouding (brain fog)."],
+        callProvider: ["Cognitive impairment (difficulty concentrating/word finding).", "Racing heart (tachycardia).", "New or worsening depression.", "Kidney stone symptoms (flank pain)."],
+        emergency: ["Acute Angle Closure Glaucoma (Sudden eye pain, vision loss).", "Suicidal thoughts.", "Metabolic acidosis (hyperventilation, fatigue).", "Pregnancy (Teratogenic - Cleft Lip risk)."]
+      },
+      {
+        name: "Imcivree", generic: "Setmelanotide", class: "Weight Management", stats: { weight: 12, a1c: 0.2 }, window: 0, renalCutoff: 0,
+        administration: ["Inject SubQ once daily.", "Administer early in the day.", "For specific genetic obesity syndromes only."],
+        storage: ["Refrigerate (36°F - 46°F).", "Room temp allowed for 30 days."],
+        expect: ["Hyperpigmentation (darkening of skin/moles/gums).", "Nausea/vomiting.", "Spontaneous penile erections (males).", "Injection site reactions."],
+        callProvider: ["New or worsening depression.", "Significant sexual side effects causing distress.", "Severe nausea.", "New skin lesions."],
+        emergency: ["Priapism (Erection > 4 hours).", "Suicidal ideation.", "Severe allergic reaction."]
+      }
+    ];
+
+    // --- COMPONENTS ---
+    const CounselingNotepad = ({ med }) => {
+      const loadLogs = () => {
+        try {
+          const data = localStorage.getItem(`notes_${med.name}`);
+          if (!data) return [];
+          const parsed = JSON.parse(data);
+          if (!Array.isArray(parsed)) return [];
+          return parsed;
+        } catch (e) { return []; }
+      };
+
+      const [logs, setLogs] = React.useState(loadLogs());
+      const [initials, setInitials] = React.useState('');
+      const [text, setText] = React.useState('');
+      const [checks, setChecks] = React.useState({ INDICATION:false, TECHNIQUE:false, MITIGATION:false, SAFETY:false });
+
+      React.useEffect(() => {
+        setLogs(loadLogs());
+        setInitials('');
+        setText('');
+        setChecks({ INDICATION:false, TECHNIQUE:false, MITIGATION:false, SAFETY:false });
+      }, [med]);
+
+      const save = () => {
+        const entry = { initials: initials || '--', date: new Date().toLocaleDateString(), text, checks };
+        const up = [entry, ...logs];
+        setLogs(up);
+        localStorage.setItem(`notes_${med.name}`, JSON.stringify(up));
+        setInitials(''); setText('');
+      };
+
+      const deleteLog = (index) => {
+        const up = logs.filter((_, i) => i !== index);
+        setLogs(up);
+        localStorage.setItem(`notes_${med.name}`, JSON.stringify(up));
+      };
+
+      return (
+        <div className="animate-fade h-full flex flex-col">
+          <div className="flex-1 flex flex-col gap-6">
+            <h3 className="text-xl font-black uppercase text-cyan-400 tracking-widest text-glow-white">COUNSELING NOTEPAD</h3>
+            <div className="flex gap-4">
+              <div className="w-1/3">
+                <input value={initials} onChange={e => setInitials(e.target.value)} placeholder="Patient Initials"
+                  className="w-full bg-slate-900/50 border border-slate-700 rounded-lg p-3 text-white text-base outline-none focus:border-cyan-500 shadow-inner" />
+              </div>
+              <div className="flex-1 grid grid-cols-2 gap-2">
+                {Object.keys(checks).map(k => (
+                  <button key={k} onClick={() => setChecks({ ...checks, [k]: !checks[k] })}
+                    className={`border border-slate-700 rounded-lg text-[10px] font-bold uppercase transition-all shadow-lg ${
+                      checks[k] ? 'bg-cyan-500/20 text-cyan-400 border-cyan-500 shadow-cyan-500/20' : 'bg-transparent text-slate-500 hover:bg-white/5'
+                    }`}>
+                    {k}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <textarea value={text} onChange={e => setText(e.target.value)} placeholder="Type clinical notes here..."
+              className="w-full bg-slate-900/50 border border-slate-700 rounded-lg p-4 text-white text-base flex-1 min-h-[200px] outline-none focus:border-cyan-500 resize-none shadow-inner" />
+            <button onClick={save}
+              className="w-full py-4 rounded-lg bg-gradient-to-r from-cyan-600 to-blue-600 font-black uppercase tracking-widest shadow-lg shadow-cyan-900/40 text-sm text-white hover:brightness-110 transition-all hover:scale-[1.01]">
+              DOCUMENT
+            </button>
+          </div>
+
+          <div className="mt-8 pt-6 border-t border-white/10">
+            <h4 className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-4">Recent Notes</h4>
+            <div className="space-y-3 max-h-40 overflow-y-auto custom-scroll pr-2">
+              {logs.map((l, i) => (
+                <div key={i} className="bg-white/5 p-4 rounded-lg border border-white/5 flex justify-between items-start group hover:bg-white/10 transition-colors">
+                  <div>
+                    <div className="font-bold text-white text-base">
+                      {l.initials}
+                      <span className="text-slate-500 text-[10px] ml-2 font-medium">{l.date}</span>
+                    </div>
+                    <p className="text-slate-300 text-sm mt-1 line-clamp-2">{l.text}</p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <div className="flex gap-1">
+                      {l.checks && Object.values(l.checks).filter(Boolean).length > 0 && (
+                        <div className="h-1.5 w-1.5 rounded-full bg-cyan-400 shadow-[0_0_5px_cyan]"></div>
+                      )}
+                    </div>
+                    <button onClick={() => deleteLog(i)} className="text-slate-600 hover:text-red-400 transition-colors p-1" title="Delete Note">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    const MissedDoseTracker = ({ med }) => {
+      const [days, setDays] = React.useState(0);
+      const isSafe = days <= med.window;
+      return (
+        <div className="mt-12 pt-8 border-t border-white/10 no-print">
+          <div className="p-6 glass-panel rounded-2xl border-cyan-500/20">
+            <h4 className="text-cyan-400 font-black uppercase text-xs tracking-widest mb-4 flex items-center gap-2">
+              <div className="h-1.5 w-1.5 rounded-full bg-cyan-400 animate-pulse shadow-[0_0_8px_cyan]"></div>
+              Missed Dose Logic
+            </h4>
+            <div className="flex items-center gap-6">
+              <div className="w-32">
+                <span className="text-slate-500 text-[10px] font-bold uppercase tracking-wider block mb-1">Days Past</span>
+                <input type="number" min="0" max="14" value={days}
+                  onChange={(e) => setDays(parseInt(e.target.value) || 0)}
+                  className="w-full bg-slate-800 border border-slate-700 rounded-lg p-2 text-2xl text-white text-center outline-none focus:border-cyan-500 shadow-inner" />
+              </div>
+              <div className={`flex-1 p-4 rounded-xl border text-center transition-all duration-300 ${
+                isSafe ? 'bg-cyan-500/10 border-cyan-500/30 shadow-[0_0_20px_rgba(6,182,212,0.1)]'
+                       : 'bg-red-500/10 border-red-500/30 shadow-[0_0_20px_rgba(239,68,68,0.1)]'
+              }`}>
+                <div className={`font-black uppercase text-xl mb-1 ${isSafe ? 'text-cyan-400 text-glow' : 'text-red-400 text-glow'}`}>
+                  {isSafe ? 'Safe to Administer' : 'Skip Dose'}
+                </div>
+                <p className="text-slate-300 text-sm font-medium">
+                  {isSafe ? (days === 0 ? "You are on track. Administer today's dose." : `Catch-up allowed within ${med.window} days.`)
+                          : `Window closed. Resume regular schedule.`}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    const TitrationView = ({ med }) => {
+      if (!med.titration) {
+        return (
+          <div className="flex flex-col items-center justify-center h-full text-slate-400 animate-fade">
+            <IconInfo />
+            <p className="mt-4 text-lg">Standard dosing. No complex titration required.</p>
+          </div>
+        );
+      }
+      return (
+        <div className="space-y-4 animate-fade mt-4">
+          {med.titration.map((step, i) => (
+            <div key={i} className="flex items-center gap-6 group">
+              <div className={`w-14 h-14 rounded-xl flex items-center justify-center text-xl font-black text-slate-900 ${step.color} shadow-lg shadow-black/50 group-hover:scale-105 transition-transform`}>{i+1}</div>
+              <div className="flex-1 p-4 rounded-xl border border-white/10 bg-slate-900/50 flex justify-between items-center shadow-lg backdrop-blur-sm">
+                <div>
+                  <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">{step.month}</div>
+                  <div className="text-2xl font-black text-white tracking-tight">{step.dose}</div>
+                </div>
+                <div className={`h-3 w-3 rounded-full ${step.color} shadow-[0_0_10px_currentColor]`}></div>
+              </div>
+            </div>
+          ))}
+        </div>
+      );
+    };
+
+    const SafetyCalc = ({ med }) => {
+      const [wt, setWt] = React.useState('');
+      const [scr, setScr] = React.useState('');
+      const [age, setAge] = React.useState('');
+      const [sex, setSex] = React.useState('male');
+      const [ht, setHt] = React.useState('');
+
+      const bmi = wt && ht ? (703 * parseFloat(wt) / (parseFloat(ht) * parseFloat(ht))).toFixed(1) : '--';
+      const kg  = wt ? parseFloat(wt) / 2.2 : 0;
+      const crcl = wt && scr && age
+        ? (((140 - parseFloat(age)) * kg) / (72 * parseFloat(scr)) * (sex === 'female' ? 0.85 : 1)).toFixed(1)
+        : '--';
+
+      const safetyCheck = () => {
+        if (!med.renalCutoff || crcl === '--') return { status: 'safe', msg: 'Enter patient data.' };
+        if (parseFloat(crcl) < med.renalCutoff) return { status: 'danger', msg: `CONTRAINDICATED: CrCl < ${med.renalCutoff} mL/min` };
+        return { status: 'safe', msg: `Safe for use (CrCl > ${med.renalCutoff})` };
+      };
+
+      const check = safetyCheck();
+
+      return (
+        <div className="animate-fade space-y-6 mt-2">
+          <div className="grid grid-cols-3 gap-4">
+            <div className="space-y-2"><label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Weight (lbs)</label>
+              <input type="number" value={wt} onChange={e=>setWt(e.target.value)} className="w-full bg-slate-900/50 border border-slate-700 rounded-lg p-3 text-white text-base focus:border-cyan-500 outline-none shadow-inner"/></div>
+            <div className="space-y-2"><label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Height (in)</label>
+              <input type="number" value={ht} onChange={e=>setHt(e.target.value)} className="w-full bg-slate-900/50 border border-slate-700 rounded-lg p-3 text-white text-base focus:border-cyan-500 outline-none shadow-inner"/></div>
+            <div className="space-y-2"><label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">SCr (mg/dL)</label>
+              <input type="number" value={scr} onChange={e=>setScr(e.target.value)} className="w-full bg-slate-900/50 border border-slate-700 rounded-lg p-3 text-white text-base focus:border-cyan-500 outline-none shadow-inner"/></div>
+            <div className="space-y-2"><label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Age</label>
+              <input type="number" value={age} onChange={e=>setAge(e.target.value)} className="w-full bg-slate-900/50 border border-slate-700 rounded-lg p-3 text-white text-base focus:border-cyan-500 outline-none shadow-inner"/></div>
+            <div className="space-y-2"><label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Sex</label>
+              <select value={sex} onChange={e=>setSex(e.target.value)} className="w-full bg-slate-900/50 border border-slate-700 rounded-lg p-3 text-white text-base focus:border-cyan-500 outline-none shadow-inner cursor-pointer">
+                <option value="male">Male</option><option value="female">Female</option>
+              </select></div>
+          </div>
+
+          <div className={`p-6 rounded-2xl border transition-all duration-500 ${
+            check.status === 'danger'
+              ? 'bg-red-500/10 border-red-500/50 shadow-[0_0_20px_rgba(239,68,68,0.2)]'
+              : 'bg-cyan-500/10 border-cyan-500/30 shadow-[0_0_20px_rgba(6,182,212,0.1)]'
+          }`}>
+            <div className="flex justify-between items-end mb-4">
+              <div>
+                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Est. CrCl</div>
+                <div className="text-3xl font-black text-white tracking-tighter">{crcl} <span className="text-sm text-slate-500 font-medium">mL/min</span></div>
+              </div>
+              <div className="text-right">
+                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">BMI</div>
+                <div className="text-3xl font-black text-white">{bmi}</div>
+              </div>
+            </div>
+            <div className={`text-sm font-bold uppercase tracking-widest ${check.status === 'danger' ? 'text-red-400 text-glow' : 'text-cyan-400 text-glow'}`}>{check.msg}</div>
+          </div>
+        </div>
+      );
+    };
+
+    const ClinicalChart = ({ stats }) => (
+      <div className="space-y-6 animate-fade mt-4">
+        <div className="relative p-6 rounded-2xl border border-white/10 bg-slate-900/50 shadow-xl">
+          <div className="flex justify-between items-end mb-4">
+            <h4 className="text-[10px] font-bold text-cyan-400 tracking-[0.2em] uppercase">Max Weight Loss Est.</h4>
+            <span className="text-4xl font-black text-white text-glow-white tracking-tighter">{stats.weight}%</span>
+          </div>
+          <div className="h-4 w-full bg-slate-800 rounded-full overflow-hidden relative shadow-inner border border-white/5">
+            <div className="h-full bg-gradient-to-r from-cyan-600 to-cyan-400 animate-bar relative" style={{ "--w": `${(stats.weight / 25) * 100}%` }}>
+              <div className="absolute right-0 top-0 h-full w-[2px] bg-white opacity-50 shadow-[0_0_10px_white]"></div>
+            </div>
+          </div>
+          <div className="flex justify-between mt-3 text-[10px] text-slate-500 font-mono uppercase tracking-widest"><span>0%</span><span>Clinical Trial Average</span><span>25%</span></div>
+        </div>
+
+        <div className="relative p-6 rounded-2xl border border-white/10 bg-slate-900/50 shadow-xl">
+          <div className="flex justify-between items-end mb-4">
+            <h4 className="text-[10px] font-bold text-purple-400 tracking-[0.2em] uppercase">A1C Reduction Est.</h4>
+            <span className="text-4xl font-black text-white text-glow-white tracking-tighter">{stats.a1c}%</span>
+          </div>
+          <div className="h-4 w-full bg-slate-800 rounded-full overflow-hidden relative shadow-inner border border-white/5">
+            <div className="h-full bg-gradient-to-r from-purple-600 to-purple-400 animate-bar relative" style={{ "--w": `${(stats.a1c / 2.5) * 100}%` }}>
+              <div className="absolute right-0 top-0 h-full w-[2px] bg-white opacity-50 shadow-[0_0_10px_white]"></div>
+            </div>
+          </div>
+          <div className="flex justify-between mt-3 text-[10px] text-slate-500 font-mono uppercase tracking-widest"><span>0%</span><span>Efficacy Baseline</span><span>2.5%</span></div>
+        </div>
+      </div>
+    );
+
+    const InfoList = ({ title, items, highlight = false }) => (
+      <div className="mt-4 animate-fade">
+        {title && <h3 className="text-lg font-black uppercase tracking-widest text-slate-400 mb-4">{title}</h3>}
+        <ul className="space-y-4">
+          {(Array.isArray(items) ? items : []).map((item, idx) => (
+            <li key={idx} className={`relative pl-6 leading-relaxed text-xl ${highlight ? 'text-red-100 font-medium' : 'text-slate-200 font-medium'}`}>
+              <span className={`absolute left-0 top-2.5 h-1.5 w-1.5 rounded-full ${highlight ? 'bg-red-400 shadow-[0_0_5px_red]' : 'bg-cyan-400 shadow-[0_0_5px_cyan]'}`}></span>
+              {item}
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+
+    // --- APP ---
+    const App = () => {
+      const [searchTerm, setSearchTerm] = React.useState('');
+      const [activeMed, setActiveMed] = React.useState(medData[0]);
+      const [activeTab, setActiveTab] = React.useState('administration');
+      const [filterClass, setFilterClass] = React.useState('All');
+      const [sortAlpha, setSortAlpha] = React.useState(false);
+
+      // THEME TOGGLE (persisted)
+      const [theme, setTheme] = React.useState(() => {
+        const saved = localStorage.getItem('endo_theme');
+        return saved === 'light' ? 'light' : 'dark';
+      });
+
+      React.useEffect(() => {
+        const root = document.documentElement;
+        if (theme === 'light') root.classList.add('theme-light');
+        else root.classList.remove('theme-light');
+        localStorage.setItem('endo_theme', theme);
+      }, [theme]);
+
+      const filtered = medData
+        .filter(m =>
+          (filterClass === 'All' || m.class === filterClass) &&
+          (m.name.toLowerCase().includes(searchTerm.toLowerCase()) || m.generic.toLowerCase().includes(searchTerm.toLowerCase()))
+        );
+
+      if (sortAlpha) filtered.sort((a, b) => a.name.localeCompare(b.name));
+
+      const tabs = [
+        { id:'administration', label:'Administration', icon:<IconSyringe/> },
+        { id:'titration',      label:'Titration',      icon:<IconTitration/> },
+        { id:'calc',           label:'Safety Calc',    icon:<IconCalc/> },
+        { id:'storage',        label:'Storage',        icon:<IconFridge/> },
+        { id:'expect',         label:'Expect',         icon:<IconInfo/> },
+        { id:'callProvider',   label:'Call Provider',  icon:<IconPhone/> },
+        { id:'clinical',       label:'Clinical Data',  icon:<IconChart/> },
+        { id:'emergency',      label:'Emergency',      icon:<IconAlert/> },
+        { id:'notepad',        label:'Notepad',        icon:<IconNote/> }
+      ];
+
+      const handleShare = () => {
+        const blob = new Blob([document.documentElement.outerHTML], { type: 'text/html' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'EndoQuickGuide_Shared.html';
+        link.click();
+        URL.revokeObjectURL(url);
+      };
+
+      return (
+        <div className="flex h-screen overflow-hidden bg-slate-950">
+          <div className="w-80 glass-sidebar flex flex-col z-20 shrink-0 no-print shadow-2xl">
+            <div className="p-6 border-b border-white/10">
+              <h1 className="text-xl font-black tracking-tighter flex whitespace-nowrap text-glow-white">
+                <span className="text-cyan-400">ENDO</span>
+                <span className="text-purple-400">RPH</span>
+                <span className="text-cyan-200">QUICK</span>
+                <span className="text-purple-200">GUIDE</span>
+              </h1>
+            </div>
+
+            <div className="p-4 space-y-2">
+              <div className="relative">
+                <div className="absolute left-3 top-3 text-slate-400"><IconSearch/></div>
+                <input
+                  type="text"
+                  placeholder="Search..."
+                  className="w-full bg-slate-900/60 border border-slate-600 rounded-xl p-2.5 pl-10 text-sm text-slate-200 outline-none focus:border-cyan-500 focus:shadow-[0_0_15px_rgba(6,182,212,0.3)] transition-all"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+              </div>
+
+              <div className="flex gap-2">
+                <select
+                  className="flex-1 bg-slate-900/60 border border-slate-600 rounded-lg text-[10px] font-black uppercase text-slate-300 p-2 outline-none focus:border-cyan-500 cursor-pointer"
+                  value={filterClass}
+                  onChange={(e) => setFilterClass(e.target.value)}
+                >
+                  {['All', ...new Set(medData.map(m => m.class))].map(c => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+
+                <button
+                  onClick={() => setSortAlpha(!sortAlpha)}
+                  className={`p-2 rounded-lg border transition-all ${sortAlpha ? 'bg-cyan-500 text-white border-cyan-400' : 'border-slate-600 text-slate-400 hover:text-white'}`}
+                  title="Sort A→Z"
+                >
+                  <IconSort/>
+                </button>
+              </div>
+            </div>
+
+            <nav className="flex-1 overflow-y-auto p-3 space-y-1 custom-scroll">
+              {filtered.map(m => (
+                <button
+                  key={m.name}
+                  onClick={() => { setActiveMed(m); setActiveTab('administration'); }}
+                  className={`w-full text-left p-4 rounded-xl border transition-all group relative overflow-hidden ${
+                    activeMed.name === m.name
+                      ? 'bg-slate-800/80 border-cyan-500/50 shadow-[0_0_20px_rgba(6,182,212,0.2)]'
+                      : 'border-transparent hover:bg-white/5'
+                  }`}
+                >
+                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-in-out"></div>
+                  <div className="relative z-10">
+                    <div className={`font-black text-lg tracking-tight ${activeMed.name === m.name ? 'text-white text-glow-white' : 'text-slate-300'}`}>
+                      {m.name}
+                    </div>
+                    <div className="text-[10px] uppercase font-bold text-slate-500 mt-0.5 tracking-widest">{m.generic}</div>
+                  </div>
+                </button>
+              ))}
+            </nav>
+
+            <div className="p-4 border-t border-white/10">
+              <button
+                onClick={handleShare}
+                className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-gradient-to-r from-cyan-600 to-cyan-500 text-white font-black uppercase text-xs tracking-[0.2em] hover:shadow-[0_0_25px_rgba(6,182,212,0.5)] transition-all hover:scale-[1.02]"
+              >
+                <IconShare /> Share Protocol
+              </button>
+            </div>
+          </div>
+
+          <div className="flex-1 flex flex-col h-full overflow-hidden relative z-10">
+            <header className="px-10 py-8 shrink-0 animate-fade flex justify-between items-end">
+              <div>
+                <h2 className="text-7xl font-black tracking-tighter gradient-text drop-shadow-2xl">{activeMed.name}</h2>
+                <div className="flex items-center gap-3 text-slate-300 font-bold text-lg border-l-4 border-cyan-500 pl-3 ml-1 uppercase tracking-widest">
+                  <span>{activeMed.generic}</span>
+                  <span className="opacity-30">•</span>
+                  <span className="text-cyan-400">{activeMed.class}</span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3 no-print">
+                <button
+                  onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
+                  className="p-4 rounded-full bg-slate-800/50 border border-white/10 text-cyan-400 hover:bg-cyan-500 hover:text-white transition-all shadow-xl hover:shadow-cyan-500/30 active:scale-95"
+                  title={theme === 'light' ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
+                  aria-label="Toggle theme"
+                >
+                  {theme === 'light' ? <IconMoon/> : <IconSun/>}
+                </button>
+
+                <button
+                  onClick={() => window.print()}
+                  className="p-4 rounded-full bg-slate-800/50 border border-white/10 text-cyan-400 hover:bg-cyan-500 hover:text-white transition-all shadow-xl hover:shadow-cyan-500/30 active:scale-95"
+                  title="Print"
+                >
+                  <IconPrinter />
+                </button>
+              </div>
+            </header>
+
+            <main className="flex-1 overflow-y-auto px-10 pb-10 custom-scroll">
+              <div className="flex flex-nowrap overflow-x-auto gap-2 mb-8 sticky top-0 z-30 pt-2 pb-4 backdrop-blur-md -mx-4 px-4 no-scrollbar">
+                {tabs.map(t => (
+                  <button
+                    key={t.id}
+                    onClick={() => setActiveTab(t.id)}
+                    className={`relative px-6 py-3 rounded-full text-[10px] font-black uppercase tracking-[0.15em] border whitespace-nowrap transition-all overflow-hidden group ${
+                      activeTab === t.id
+                        ? 'bg-cyan-500 text-white border-cyan-400 shadow-[0_0_20px_rgba(6,182,212,0.4)]'
+                        : 'bg-slate-900/60 text-slate-400 border-slate-700 hover:text-white hover:border-slate-500'
+                    }`}
+                  >
+                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700 ease-in-out"></div>
+                    <span className="flex items-center gap-2 relative z-10">{t.icon} {t.label}</span>
+                  </button>
+                ))}
+              </div>
+
+              <div className={`glass-panel rounded-[2rem] p-10 min-h-[550px] flex flex-col animate-fade relative overflow-hidden border-t border-l border-white/20 shadow-2xl ${
+                activeTab === 'emergency' ? 'border-red-500/40 shadow-[0_0_50px_rgba(239,68,68,0.15)]' : ''
+              }`}>
+                <div className="absolute top-0 right-0 w-full h-full opacity-10 pointer-events-none"
+                  style={{
+                    backgroundImage:
+                      'linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px)',
+                    backgroundSize: '50px 50px'
+                  }}
+                />
+                <div className="relative z-20 no-print flex-1 flex flex-col">
+                  {activeTab === 'notepad' ? <CounselingNotepad med={activeMed} /> :
+                   activeTab === 'titration' ? <TitrationView med={activeMed} /> :
+                   activeTab === 'calc' ? <SafetyCalc med={activeMed} /> :
+                   activeTab === 'clinical' ? <ClinicalChart stats={activeMed.stats} /> : (
+                    <div>
+                      <h3 className="text-xl font-black uppercase mb-6 tracking-[0.25em] text-slate-400 border-b border-white/10 pb-3 flex items-center gap-3">
+                        {tabs.find(t => t.id === activeTab)?.icon} {activeTab} Details
+                      </h3>
+                      <InfoList items={activeMed[activeTab]} highlight={activeTab === 'emergency'} />
+                      {activeTab === 'administration' && <MissedDoseTracker med={activeMed} />}
+                    </div>
+                   )}
+                </div>
+
+                <div className="print-only">
+                  <header className="mb-10 pb-5 border-b-2 border-black flex justify-between items-center">
+                    <h1 className="text-4xl font-bold text-black uppercase">{activeMed.name} Counseling Summary</h1>
+                    <p className="text-sm font-bold text-gray-500 uppercase">{activeMed.class}</p>
+                  </header>
+                  <InfoList title="Administration" items={activeMed.administration} />
+                  <InfoList title="Storage" items={activeMed.storage} />
+                  <InfoList title="Expectations" items={activeMed.expect} />
+                  <InfoList title="Emergency Situations" items={activeMed.emergency} highlight={true} />
+                  <div className="mt-20 pt-10 border-t border-gray-300 text-center">
+                    <h1 className="text-3xl font-black text-gray-400 opacity-50 tracking-tighter uppercase">EndoRPHQuickGuide • NATE™</h1>
+                  </div>
+                </div>
+              </div>
+            </main>
+          </div>
+        </div>
+      );
+    };
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
